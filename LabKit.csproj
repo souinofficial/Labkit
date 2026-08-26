@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AssemblyName>LabKit</AssemblyName>
+    <RootNamespace>LabKit</RootNamespace>
+    <PackageId>LabApi.LabKit</PackageId>
+    <Version>1.0.1</Version>
+    <Title>LabKit</Title>
+    <Authors>LabKit Contributors</Authors>
+    <Company>SCP:SL Community</Company>
+    <Description>Essential utilities for SCP: Secret Laboratory LabAPI plugin development. Includes screen overlays, loot tables, CASSIE builders, spatial audio, damage pipelines, round stats, scenario engine, spawn waves, and more.</Description>
+    <PackageTags>scpsl;labapi;scp-secret-laboratory;plugin;utilities;hints;loottable;cassie;damage;spawning</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryType>git</RepositoryType>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="examples\**" />
+    <None Include="examples\**" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
