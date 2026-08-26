@@ -7,7 +7,7 @@
     <AssemblyName>LabKit</AssemblyName>
     <RootNamespace>LabKit</RootNamespace>
     <PackageId>LabApi.LabKit</PackageId>
-    <Version>1.0.1</Version>
+    <Version>1.2.0</Version>
     <Title>LabKit</Title>
     <Authors>LabKit Contributors</Authors>
     <Company>SCP:SL Community</Company>

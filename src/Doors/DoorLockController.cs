@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Concurrent;
+using System.Threading;
+using LabKit.Timing;
 
 namespace LabKit.Doors
 {
@@ -17,25 +19,38 @@ namespace LabKit.Doors
             AdminLock
         }
 
-        private readonly ConcurrentDictionary<string, (LockReason Reason, DateTime? ExpireAtUtc)> _lockedDoors = new();
+        private readonly ConcurrentDictionary<string, (LockReason Reason, DateTime? ExpireAtUtc, CancellationTokenSource? Cts)> _lockedDoors = new();
 
         public event Action<string, LockReason>? OnDoorLocked;
         public event Action<string>? OnDoorUnlocked;
 
         public void LockDoor(string doorId, LockReason reason, float? durationSeconds = null)
         {
-            DateTime? expireAt = durationSeconds.HasValue && durationSeconds.Value > 0
-                ? DateTime.UtcNow.AddSeconds(durationSeconds.Value)
-                : null;
+            if (_lockedDoors.TryRemove(doorId, out var existing))
+            {
+                existing.Cts?.Cancel();
+                existing.Cts?.Dispose();
+            }
 
-            _lockedDoors[doorId] = (reason, expireAt);
+            CancellationTokenSource? cts = null;
+
+            DateTime? expireAt = null;
+            if (durationSeconds.HasValue && durationSeconds.Value > 0)
+            {
+                expireAt = DateTime.UtcNow.AddSeconds(durationSeconds.Value);
+                cts = SafeTimer.Delay(TimeSpan.FromSeconds(durationSeconds.Value), () => UnlockDoor(doorId));
+            }
+
+            _lockedDoors[doorId] = (reason, expireAt, cts);
             OnDoorLocked?.Invoke(doorId, reason);
         }
 
         public bool UnlockDoor(string doorId)
         {
-            if (_lockedDoors.TryRemove(doorId, out _))
+            if (_lockedDoors.TryRemove(doorId, out var state))
             {
+                state.Cts?.Cancel();
+                state.Cts?.Dispose();
                 OnDoorUnlocked?.Invoke(doorId);
                 return true;
             }
@@ -48,8 +63,7 @@ namespace LabKit.Doors
             {
                 if (state.ExpireAtUtc.HasValue && DateTime.UtcNow >= state.ExpireAtUtc.Value)
                 {
-                    _lockedDoors.TryRemove(doorId, out _);
-                    OnDoorUnlocked?.Invoke(doorId);
+                    UnlockDoor(doorId);
                     reason = null;
                     return false;
                 }
@@ -60,21 +74,6 @@ namespace LabKit.Doors
 
             reason = null;
             return false;
-        }
-
-        public void UpdateExpiryTick()
-        {
-            var now = DateTime.UtcNow;
-            foreach (var kvp in _lockedDoors)
-            {
-                if (kvp.Value.ExpireAtUtc.HasValue && now >= kvp.Value.ExpireAtUtc.Value)
-                {
-                    if (_lockedDoors.TryRemove(kvp.Key, out _))
-                    {
-                        OnDoorUnlocked?.Invoke(kvp.Key);
-                    }
-                }
-            }
         }
     }
 }
